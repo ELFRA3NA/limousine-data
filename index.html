@@ -19,7 +19,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
 <!-- html2canvas-pro: a maintained fork that understands modern CSS colors; a plain "html2canvas" build
      breaks on any oklch()/color-mix() color it meets on the page -->
-<script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.6.6/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.5.2/dist/html2canvas-pro.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
 <style>
@@ -173,6 +173,26 @@
   .capturing .egypt-plate{width:360px !important;}
   .capturing .egypt-plate-head{font-size:13px !important; padding:7px 16px !important;}
   .capturing .plate-letters, .capturing .plate-numbers{font-size:32px !important;}
+
+  /* mobile: stop wide content from stretching the page */
+  .grid-main, .form-grid{grid-template-columns:minmax(0,1fr)}
+  @media(min-width:560px){.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(min-width:980px){.grid-main{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .grid-main > *, .form-grid > *, .grid2 > *, .grid3 > *, input, select{min-width:0; max-width:100%}
+  .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stat-value, .route-text, .notes-text{overflow-wrap:anywhere}
+  .route-text{min-width:0}
+  @media(max-width:480px){
+    main{padding:0 10px}
+    section.panel{padding:14px}
+    .luxury-card:not(.capturing){padding:14px}
+    .luxury-card:not(.capturing) .card-top{flex-wrap:wrap}
+    .btn-row{grid-template-columns:minmax(0,1fr)}
+  }
+  /* html2canvas ignores CSS blur, so dim the photo instead; letter-spacing breaks Arabic */
+  .capturing .card-bg-img{opacity:.18 !important; filter:none !important;}
+  .capturing .plate-letters{letter-spacing:normal !important;}
 
   footer.hint{max-width:1100px; margin:10px auto 0; padding:0 16px 10px; font-size:12px; color:#9a9aa2;
     text-align:center;}
