@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0a0a0c" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="الفراعنة ليموزين" />
+<title>الفراعنة ليموزين | نظام إصدار بطاقات الرحلات</title>
+
+<link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+<link rel="manifest" href="./manifest.json" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+<!-- html2canvas-pro: a maintained fork that understands modern CSS colors; a plain "html2canvas" build
+     breaks on any oklch()/color-mix() color it meets on the page -->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.6.6/dist/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+  :root{
+    --gold:#d4af37; --gold-light:#f5d061; --gold-pale:#fde68a; --gold-dark:#8a6204;
+    --bg:#070709; --panel:rgba(14,14,19,.6); --ink:#f4f4f5; --muted:#cfcfd4; --muted2:#a9a9b3;
+    --line:rgba(212,175,55,.28); --line-soft:rgba(255,255,255,.14);
+    --black-45:rgba(0,0,0,.45); --black-50:rgba(0,0,0,.5); --black-70:rgba(0,0,0,.72);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; font-family:'Cairo',sans-serif; background:var(--bg);
+    color:var(--ink); position:relative; overflow-x:hidden; padding-bottom:40px;
+  }
+  .bg-photo-layer{position:fixed; inset:-24px; background:url('./bg.jpg') center/cover no-repeat;
+    filter:blur(9px) brightness(.62); opacity:.72; z-index:-2; pointer-events:none;}
+  .bg-overlay-layer{position:fixed; inset:0;
+    background:radial-gradient(circle at 50% 20%, rgba(212,175,55,.14), rgba(7,7,9,.56) 75%);
+    z-index:-1; pointer-events:none;}
+
+  header{position:sticky; top:0; z-index:50; border-bottom:1px solid rgba(212,175,55,.25);
+    background:rgba(0,0,0,.5); backdrop-filter:blur(10px);}
+  .header-in{max-width:1100px; margin:0 auto; padding:14px 16px; display:flex; flex-wrap:wrap;
+    align-items:center; justify-content:space-between; gap:12px;}
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand img{width:52px; height:52px; border-radius:50%; object-fit:cover; flex-shrink:0;
+    border:2px solid var(--gold-light); box-shadow:0 0 16px rgba(212,175,55,.35);}
+  .brand h1{margin:0; font-size:21px; font-weight:900; color:var(--gold-light);
+    text-shadow:0 0 14px rgba(212,175,55,.45);}
+  .brand p{margin:2px 0 0; font-size:12px; color:#d4d4d8;}
+  .head-actions{display:flex; gap:8px; flex-wrap:wrap;}
+  .btn{cursor:pointer; border:none; border-radius:10px; font-family:inherit; font-weight:800;
+    font-size:13px; padding:10px 16px; transition:filter .15s, background .15s;}
+  .btn:active{transform:scale(.97)}
+  .btn-gold{background:linear-gradient(135deg,var(--gold-pale),var(--gold) 55%,var(--gold-dark));
+    color:#000; box-shadow:0 2px 12px rgba(212,175,55,.35);}
+  .btn-gold:hover{filter:brightness(1.07)}
+  .btn-danger{background:rgba(127,29,29,.4); color:#fca5a5; border:1px solid rgba(239,68,68,.4);}
+  .btn-danger:hover{background:rgba(239,68,68,.22)}
+
+  main{max-width:1100px; margin:28px auto 0; padding:0 16px; display:flex; flex-direction:column; gap:40px;}
+  section.panel{background:var(--panel); border:1px solid var(--line); border-radius:18px;
+    padding:20px; box-shadow:0 0 22px rgba(212,175,55,.16), inset 0 0 12px rgba(212,175,55,.06);}
+  .panel-head{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    border-bottom:1px solid rgba(212,175,55,.2); padding-bottom:14px; margin-bottom:20px;}
+  .panel-head h2{margin:0; font-size:18px; font-weight:800; color:var(--gold-light); display:flex;
+    align-items:center; gap:10px;}
+  .dot{width:11px; height:11px; border-radius:50%; background:var(--gold-light);
+    box-shadow:0 0 10px var(--gold); flex-shrink:0;}
+  .badge-chip{font-size:11.5px; background:rgba(212,175,55,.15); color:var(--gold-pale);
+    border:1px solid rgba(212,175,55,.35); padding:4px 12px; border-radius:999px;}
+
+  .grid-main{display:grid; grid-template-columns:1fr; gap:26px;}
+  @media(min-width:980px){.grid-main{grid-template-columns:1fr 1fr}}
+  .form-grid{display:grid; grid-template-columns:1fr; gap:14px;}
+  @media(min-width:560px){.form-grid{grid-template-columns:1fr 1fr}}
+  .field{display:flex; flex-direction:column; gap:6px;}
+  .field.full{grid-column:1/-1}
+  label{font-size:12.5px; font-weight:800; color:var(--gold-pale);}
+  input, select{background:rgba(18,18,24,.66); border:1px solid rgba(212,175,55,.32); color:#fff;
+    font-family:inherit; font-size:14.5px; padding:10px 12px; border-radius:11px; backdrop-filter:blur(6px);
+    width:100%; outline:none; transition:border-color .2s, box-shadow .2s;}
+  input::placeholder{color:#8a8a93}
+  input:focus, select:focus{border-color:var(--gold); box-shadow:0 0 0 2px rgba(212,175,55,.22);}
+  input[dir="ltr"]{text-align:left}
+  .center-strong{text-align:center; font-weight:800; letter-spacing:.15em;}
+
+  /* ---- preview card: on-screen (fluid) ---- */
+  .card-wrap{display:flex; flex-direction:column; gap:14px;}
+  .luxury-card{position:relative; overflow:hidden; border-radius:20px; padding:22px;
+    background:linear-gradient(145deg, rgba(17,17,22,.78), rgba(9,9,11,.86));
+    border:1px solid rgba(212,175,55,.6); box-shadow:0 0 30px rgba(212,175,55,.16);}
+  .card-bg-img{position:absolute; inset:-16px; width:calc(100% + 32px); height:calc(100% + 32px);
+    object-fit:cover; filter:blur(8px) brightness(.5); opacity:.6; z-index:0; pointer-events:none;}
+  .card-bg-overlay{position:absolute; inset:0; z-index:0; pointer-events:none;
+    background:linear-gradient(145deg, rgba(10,10,12,.55), rgba(9,9,11,.75));}
+  .card-body{position:relative; z-index:1;}
+  .card-top{display:flex; align-items:center; justify-content:space-between; gap:10px;
+    border-bottom:1px solid rgba(212,175,55,.35); padding-bottom:14px; margin-bottom:16px;}
+  .card-top-l{display:flex; align-items:center; gap:12px; min-width:0;}
+  .card-top-l img{width:56px; height:56px; border-radius:50%; object-fit:cover; flex-shrink:0;
+    border:2px solid var(--gold-light); box-shadow:0 0 16px rgba(212,175,55,.35);}
+  .card-title{margin:0; font-size:20px; font-weight:900; color:var(--gold-light);
+    text-shadow:0 0 14px rgba(212,175,55,.45); white-space:nowrap;}
+  .card-subtitle{margin:3px 0 0; font-size:11.5px; color:#e4e4e7;}
+  .type-pill{padding:6px 14px; border-radius:999px; background:var(--black-50);
+    border:1px solid rgba(245,208,97,.55); color:var(--gold-pale); font-size:12.5px; font-weight:800;
+    white-space:nowrap; flex-shrink:0;}
+
+  .stack{display:flex; flex-direction:column; gap:12px;}
+  .box{background:var(--black-45); border:1px solid var(--line-soft); border-radius:13px; padding:13px;}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .grid3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;}
+  .stat-label{display:block; font-size:12px; color:rgba(253,230,138,.85); margin-bottom:3px;}
+  .stat-value{font-weight:800; color:#fff; font-size:16.5px;}
+  .stat-value.small{font-size:13px}
+  .route-row{display:flex; align-items:flex-start; gap:10px;}
+  .route-row + .route-row{border-top:1px solid var(--line-soft); padding-top:10px; margin-top:10px;}
+  .route-tag{font-weight:800; font-size:13px; margin-top:1px; white-space:nowrap;}
+  .route-tag.from{color:var(--gold-light)}
+  .route-tag.to{color:#34d399}
+  .route-text{font-weight:700; color:#f1f1f3; font-size:15px;}
+  .notes-box{background:var(--black-50); border:1px solid rgba(212,175,55,.35); border-radius:13px; padding:12px;}
+  .notes-label{display:block; font-size:12px; color:var(--gold-pale); margin-bottom:3px;}
+  .notes-text{font-size:13.5px; color:#f1f1f3;}
+  .card-foot{margin-top:16px; padding-top:12px; border-top:1px solid rgba(212,175,55,.25);
+    display:flex; align-items:center; justify-content:space-between; font-size:11.5px; color:#e4e4e7;}
+  .card-foot b{color:var(--gold-light); font-weight:800;}
+
+  .plate-wrap{display:flex; flex-direction:column; align-items:center; margin:6px 0 2px;}
+  .plate-wrap-label{font-size:12px; color:#e4e4e7; margin-bottom:8px;}
+  .egypt-plate{width:min(100%,280px); border-radius:12px; overflow:hidden; border:2.5px solid #1e293b;
+    background:linear-gradient(180deg,#f8fafc,#e2e8f0);}
+  .egypt-plate-head{background:linear-gradient(90deg,#1d4ed8,#2563eb); color:#fff; font-size:11px;
+    font-weight:800; display:flex; justify-content:space-between; padding:5px 12px;}
+  .egypt-plate-body{display:grid; grid-template-columns:1fr 1fr; padding:12px 8px; text-align:center;}
+  .egypt-plate-body > div:first-child{border-left:2px solid #1e293b}
+  .plate-letters, .plate-numbers{font-size:24px; font-weight:900; letter-spacing:.1em; color:#0f172a;}
+
+  .btn-row{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;}
+  .btn-row .btn{padding:11px 8px; font-size:12.5px; width:100%;}
+  .btn-outline{background:rgba(24,24,27,.75); border:1px solid rgba(212,175,55,.45); color:var(--gold-pale);}
+  .btn-outline:hover{background:rgba(212,175,55,.12)}
+  .btn-wa{background:rgba(5,150,105,.9); color:#fff;}
+  .btn-wa:hover{background:rgba(5,150,105,1)}
+
+  /* ---- export-only overrides: applied right before html2canvas, removed right after ----
+     fixed 540px width so the exported story/status image is crisp and consistent; height is
+     NOT fixed, the card simply grows with its real content so text never looks lost in empty
+     space; every font size below is deliberately larger than the on-screen version because
+     the final PNG is shared full-screen on a phone, not viewed inside this narrow column. */
+  .capturing.luxury-card{width:540px !important; max-width:540px !important; padding:34px 30px !important;
+    border-radius:26px !important; box-shadow:none !important; backdrop-filter:none !important;}
+  .capturing .card-top{padding-bottom:18px !important; margin-bottom:20px !important;}
+  .capturing .card-top-l img{width:72px !important; height:72px !important;}
+  .capturing .card-title{font-size:27px !important;}
+  .capturing .card-subtitle{font-size:14px !important; margin-top:4px !important;}
+  .capturing .type-pill{font-size:15px !important; padding:8px 18px !important;}
+  .capturing .stack{gap:16px !important;}
+  .capturing .box{padding:18px !important; border-radius:16px !important;}
+  .capturing .stat-label{font-size:14.5px !important; margin-bottom:6px !important;}
+  .capturing .stat-value{font-size:21px !important;}
+  .capturing .stat-value.small{font-size:16px !important;}
+  .capturing .route-tag{font-size:16px !important;}
+  .capturing .route-text{font-size:19px !important;}
+  .capturing .notes-box{padding:16px !important; border-radius:16px !important;}
+  .capturing .notes-label{font-size:14.5px !important; margin-bottom:6px !important;}
+  .capturing .notes-text{font-size:17px !important;}
+  .capturing .card-foot{font-size:14.5px !important; margin-top:20px !important; padding-top:16px !important;}
+  .capturing .plate-wrap-label{font-size:14.5px !important;}
+  .capturing .egypt-plate{width:360px !important;}
+  .capturing .egypt-plate-head{font-size:13px !important; padding:7px 16px !important;}
+  .capturing .plate-letters, .capturing .plate-numbers{font-size:32px !important;}
+
+  footer.hint{max-width:1100px; margin:10px auto 0; padding:0 16px 10px; font-size:12px; color:#9a9aa2;
+    text-align:center;}
+</style>
+</head>
+<body>
+<div class="bg-photo-layer"></div>
+<div class="bg-overlay-layer"></div>
+
+<header>
+  <div class="header-in">
+    <div class="brand">
+      <img src="./badge.jpg" alt="بادج الفراعنة ليموزين" />
+      <div>
+        <h1>الفراعنة ليموزين</h1>
+        <p>نظام إصدار وإرسال بطاقات الرحلات (للعميل والكابتن)</p>
+      </div>
+    </div>
+    <div class="head-actions">
+      <button id="installAppBtn" class="btn btn-gold" onclick="installPWA()">📲 تثبيت التطبيق</button>
+      <button class="btn btn-danger" onclick="clearAllData()">مسح البيانات</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- SECTION 1: client / trip -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2><span class="dot"></span> أولاً: بيانات العميل والرحلة (تُرسل للسائق)</h2>
+      <span class="badge-chip">جزء مستقل</span>
+    </div>
+
+    <div class="grid-main">
+      <div class="form-grid">
+        <div class="field"><label>اسم العميل</label>
+          <input id="clientName" type="text" placeholder="مثال: أ. أحمد محمود" /></div>
+        <div class="field"><label>رقم تليفون العميل</label>
+          <input id="clientPhone" type="tel" placeholder="01XXXXXXXXX" dir="ltr" /></div>
+        <div class="field full"><label>نقطة الانطلاق (مكان العميل)</label>
+          <input id="pickupLocation" type="text" placeholder="مثال: الإسكندرية - سيدي بشر" /></div>
+        <div class="field full"><label>الوجهة (رايح فين)</label>
+          <input id="dropoffLocation" type="text" placeholder="مثال: مطار برج العرب الدولي" /></div>
+        <div class="field"><label>وقت الرحلة</label>
+          <input id="tripTime" type="text" placeholder="مثال: الساعة 10 صباحاً" /></div>
+        <div class="field"><label>نوع الرحلة</label>
+          <select id="tripType">
+            <option value="مشوار / رحلة عادية">مشوار / رحلة عادية</option>
+            <option value="ذهاب فقط">ذهاب فقط</option>
+            <option value="ذهاب وعودة">ذهاب وعودة</option>
+          </select></div>
+        <div class="field"><label>السعر (اختياري)</label>
+          <input id="tripPrice" type="text" placeholder="مثال: 650 جنيه" /></div>
+        <div class="field"><label>ملاحظات إضافية</label>
+          <input id="tripNotes" type="text" placeholder="مثال: يوجد 3 حقائب سفر" /></div>
+      </div>
+
+      <div class="card-wrap">
+        <div id="tripCardCapture" class="luxury-card">
+          <img src="./bg.jpg" alt="" class="card-bg-img" />
+          <div class="card-bg-overlay"></div>
+          <div class="card-body">
+            <div class="card-top">
+              <div class="card-top-l">
+                <img src="./badge.jpg" alt="بادج الفراعنة" />
+                <div>
+                  <h3 class="card-title">الفراعنة ليموزين</h3>
+                  <p class="card-subtitle">EL FARAANA LIMOUSINE • بطاقة تفاصيل الرحلة</p>
+                </div>
+              </div>
+              <div class="type-pill" id="prevTripType">مشوار / رحلة عادية</div>
+            </div>
+
+            <div class="stack">
+              <div class="box grid2">
+                <div><span class="stat-label">اسم العميل</span>
+                  <div class="stat-value" id="prevClientName">—</div></div>
+                <div><span class="stat-label">رقم تليفون العميل</span>
+                  <div class="stat-value" dir="ltr" id="prevClientPhone">—</div></div>
+              </div>
+
+              <div class="box">
+                <div class="route-row"><span class="route-tag from">من:</span>
+                  <span class="route-text" id="prevPickup">—</span></div>
+                <div class="route-row"><span class="route-tag to">إلى:</span>
+                  <span class="route-text" id="prevDropoff">—</span></div>
+              </div>
+
+              <div class="grid2">
+                <div class="box"><span class="stat-label">الوقت</span>
+                  <div class="stat-value" id="prevTripTime">—</div></div>
+                <div class="box"><span class="stat-label">السعر</span>
+                  <div class="stat-value" style="color:var(--gold-light)" id="prevTripPrice">—</div></div>
+              </div>
+
+              <div class="notes-box"><span class="notes-label">ملاحظات</span>
+                <div class="notes-text" id="prevTripNotes">لا توجد ملاحظات</div></div>
+            </div>
+
+            <div class="card-foot"><span>نتمنى لكم رحلة آمنة وممتعة</span><b>VIP SERVICE</b></div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-gold" onclick="downloadImage('tripCardCapture','بطاقة-الرحلة-الفراعنة')">تحميل صورة PNG</button>
+          <button class="btn btn-outline" onclick="downloadPDF('tripCardCapture','بطاقة-الرحلة-الفراعنة')">تحميل ملف PDF</button>
+          <button class="btn btn-wa" onclick="shareTripWhatsApp()">إرسال واتساب</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: driver / car -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2><span class="dot"></span> ثانياً: إطار السيارة وبيانات السائق (تُرسل للعميل)</h2>
+      <span class="badge-chip">جزء مستقل</span>
+    </div>
+
+    <div class="grid-main">
+      <div class="form-grid">
+        <div class="field"><label>اسم السائق (الكابتن)</label>
+          <input id="driverName" type="text" placeholder="مثال: كابتن محمد علي" /></div>
+        <div class="field"><label>رقم تليفون السائق</label>
+          <input id="driverPhone" type="tel" placeholder="01XXXXXXXXX" dir="ltr" /></div>
+        <div class="field"><label>موديل ونوع العربية</label>
+          <input id="carModel" type="text" placeholder="مثال: هيونداي إلنترا 2024" /></div>
+        <div class="field"><label>لون العربية</label>
+          <input id="carColor" type="text" placeholder="مثال: أسود ميتاليك" /></div>
+        <div class="field"><label>عدد الركاب</label>
+          <input id="passengersCount" type="text" placeholder="مثال: 4 ركاب" /></div>
+        <div class="field"><label>حروف اللوحة (مثال: س ف أ)</label>
+          <input id="plateLetters" type="text" placeholder="س ف أ" class="center-strong" /></div>
+        <div class="field full"><label>أرقام اللوحة (مثال: 1 2 3 4)</label>
+          <input id="plateNumbers" type="text" placeholder="1 2 3 4" class="center-strong" dir="ltr" /></div>
+      </div>
+
+      <div class="card-wrap">
+        <div id="driverCardCapture" class="luxury-card">
+          <img src="./bg.jpg" alt="" class="card-bg-img" />
+          <div class="card-bg-overlay"></div>
+          <div class="card-body">
+            <div class="card-top">
+              <div class="card-top-l">
+                <img src="./badge.jpg" alt="بادج الفراعنة" />
+                <div>
+                  <h3 class="card-title">الفراعنة ليموزين</h3>
+                  <p class="card-subtitle">بيانات الكابتن والسيارة المخصصة لرحلتك</p>
+                </div>
+              </div>
+              <div class="type-pill">معلومات الكابتن</div>
+            </div>
+
+            <div class="stack">
+              <div class="box grid2">
+                <div><span class="stat-label">اسم الكابتن</span>
+                  <div class="stat-value" id="prevDriverName">—</div></div>
+                <div><span class="stat-label">رقم التليفون</span>
+                  <div class="stat-value" dir="ltr" id="prevDriverPhone">—</div></div>
+              </div>
+
+              <div class="grid3">
+                <div class="box" style="text-align:center"><span class="stat-label">السيارة</span>
+                  <div class="stat-value small" id="prevCarModel">—</div></div>
+                <div class="box" style="text-align:center"><span class="stat-label">اللون</span>
+                  <div class="stat-value small" id="prevCarColor">—</div></div>
+                <div class="box" style="text-align:center"><span class="stat-label">الركاب</span>
+                  <div class="stat-value small" id="prevPassengers">—</div></div>
+              </div>
+
+              <div class="plate-wrap">
+                <span class="plate-wrap-label">لوحة أرقام السيارة</span>
+                <div class="egypt-plate">
+                  <div class="egypt-plate-head"><span>EGYPT</span><span>مـصـر</span></div>
+                  <div class="egypt-plate-body">
+                    <div class="plate-letters" id="prevPlateLetters">س ف أ</div>
+                    <div class="plate-numbers" dir="ltr" id="prevPlateNumbers">1 2 3 4</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-foot"><span>شكراً لاختياركم الفراعنة ليموزين</span><b>EL FARAANA</b></div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-gold" onclick="downloadImage('driverCardCapture','بيانات-السيارة-الفراعنة')">تحميل صورة PNG</button>
+          <button class="btn btn-outline" onclick="downloadPDF('driverCardCapture','بيانات-السيارة-الفراعنة')">تحميل ملف PDF</button>
+          <button class="btn btn-wa" onclick="shareDriverWhatsApp()">إرسال واتساب</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="hint">البيانات المدخلة تُحفظ في هذا الجهاز فقط (لا تُرسل لأي سيرفر) حتى تضغط أحد أزرار الإرسال أو التحميل.</footer>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+});
+
+async function installPWA() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+  } else {
+    alert('على أندرويد (Chrome): القائمة (⋮) ثم "تثبيت التطبيق".\nعلى آيفون (Safari): مشاركة ثم "إضافة إلى الشاشة الرئيسية".');
+  }
+}
+
+const fields = [
+  'clientName', 'clientPhone', 'pickupLocation', 'dropoffLocation',
+  'tripTime', 'tripType', 'tripPrice', 'tripNotes',
+  'driverName', 'driverPhone', 'carModel', 'carColor',
+  'passengersCount', 'plateLetters', 'plateNumbers'
+];
+
+function updatePreview() {
+  const val = (id, fallback = '—') => {
+    const el = document.getElementById(id);
+    return el && el.value.trim() !== '' ? el.value.trim() : fallback;
+  };
+  document.getElementById('prevClientName').textContent = val('clientName');
+  document.getElementById('prevClientPhone').textContent = val('clientPhone');
+  document.getElementById('prevPickup').textContent = val('pickupLocation');
+  document.getElementById('prevDropoff').textContent = val('dropoffLocation');
+  document.getElementById('prevTripTime').textContent = val('tripTime');
+  document.getElementById('prevTripType').textContent = val('tripType', 'مشوار / رحلة عادية');
+  document.getElementById('prevTripPrice').textContent = val('tripPrice');
+  document.getElementById('prevTripNotes').textContent = val('tripNotes', 'لا توجد ملاحظات');
+
+  document.getElementById('prevDriverName').textContent = val('driverName');
+  document.getElementById('prevDriverPhone').textContent = val('driverPhone');
+  document.getElementById('prevCarModel').textContent = val('carModel');
+  document.getElementById('prevCarColor').textContent = val('carColor');
+  document.getElementById('prevPassengers').textContent = val('passengersCount');
+  document.getElementById('prevPlateLetters').textContent = val('plateLetters', 'س ف أ');
+  document.getElementById('prevPlateNumbers').textContent = val('plateNumbers', '1 2 3 4');
+
+  const data = {};
+  fields.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) data[id] = el.value;
+  });
+  try { localStorage.setItem('elfaraana_limousine_data', JSON.stringify(data)); } catch (e) {}
+}
+
+function loadSavedData() {
+  let saved = null;
+  try { saved = localStorage.getItem('elfaraana_limousine_data'); } catch (e) {}
+  if (saved) {
+    try {
+      const data = JSON.parse(saved);
+      fields.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && data[id] !== undefined) el.value = data[id];
+      });
+    } catch (e) {}
+  }
+  updatePreview();
+}
+
+function clearAllData() {
+  if (confirm('هل تريد مسح جميع البيانات الحالية؟')) {
+    fields.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (el.tagName === 'SELECT') el.selectedIndex = 0;
+      else el.value = '';
+    });
+    try { localStorage.removeItem('elfaraana_limousine_data'); } catch (e) {}
+    updatePreview();
+  }
+}
+
+async function waitForImages(container) {
+  const imgs = Array.from(container.querySelectorAll('img'));
+  await Promise.all(imgs.map((img) => {
+    if (img.complete) return Promise.resolve();
+    return new Promise((res) => {
+      img.addEventListener('load', res, { once: true });
+      img.addEventListener('error', res, { once: true });
+    });
+  }));
+}
+
+async function renderCardCanvas(elementId) {
+  const el = document.getElementById(elementId);
+  if (!el) throw new Error('العنصر غير موجود');
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  await waitForImages(el);
+
+  el.classList.add('capturing');
+  // let the browser reflow at the fixed export width before measuring, so the
+  // captured height always matches the real (taller) content and no text is
+  // ever cut off or left floating in empty space
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  try {
+    return await html2canvas(el, {
+      scale: 2,
+      width: 540,
+      windowWidth: 540,
+      backgroundColor: '#09090b',
+      useCORS: true,
+      allowTaint: true,
+      logging: false,
+      onclone: (doc) => {
+        const cloned = doc.getElementById(elementId);
+        if (!cloned) return;
+        cloned.classList.add('capturing');
+        cloned.style.width = '540px';
+      }
+    });
+  } finally {
+    el.classList.remove('capturing');
+  }
+}
+
+function triggerBlobDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+async function downloadImage(elementId, filename) {
+  try {
+    const canvas = await renderCardCanvas(elementId);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (blob) {
+      triggerBlobDownload(blob, `${filename}.png`);
+    } else {
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `${filename}.png`;
+      a.click();
+    }
+  } catch (err) {
+    alert('تعذر تنزيل الصورة: ' + err.message);
+  }
+}
+
+async function downloadPDF(elementId, filename) {
+  try {
+    const canvas = await renderCardCanvas(elementId);
+    const imgData = canvas.toDataURL('image/png');
+    const JsPDF = window.jspdf && window.jspdf.jsPDF;
+    if (!JsPDF) throw new Error('مكتبة PDF لم تتحمل');
+    const pdf = new JsPDF({
+      orientation: 'portrait',
+      unit: 'px',
+      format: [canvas.width, canvas.height]
+    });
+    pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+    const blob = pdf.output('blob');
+    triggerBlobDownload(blob, `${filename}.pdf`);
+  } catch (err) {
+    alert('تعذر إنشاء ملف PDF: ' + err.message);
+  }
+}
+
+function shareTripWhatsApp() {
+  const msg = `*الفراعنة ليموزين - تفاصيل الرحلة*\n━━━━━━━━━━━━━━━\n` +
+    `👤 *العميل:* ${document.getElementById('prevClientName').textContent}\n` +
+    `📞 *التليفون:* ${document.getElementById('prevClientPhone').textContent}\n` +
+    `📍 *من:* ${document.getElementById('prevPickup').textContent}\n` +
+    `🏁 *إلى:* ${document.getElementById('prevDropoff').textContent}\n` +
+    `⏰ *الوقت:* ${document.getElementById('prevTripTime').textContent}\n` +
+    `🔄 *النوع:* ${document.getElementById('prevTripType').textContent}\n` +
+    `💰 *السعر:* ${document.getElementById('prevTripPrice').textContent}\n` +
+    `📝 *ملاحظات:* ${document.getElementById('prevTripNotes').textContent}`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+function shareDriverWhatsApp() {
+  const msg = `*الفراعنة ليموزين - بيانات الكابتن والسيارة*\n━━━━━━━━━━━━━━━\n` +
+    `👨‍✈️ *الكابتن:* ${document.getElementById('prevDriverName').textContent}\n` +
+    `📞 *رقم التليفون:* ${document.getElementById('prevDriverPhone').textContent}\n` +
+    `🚘 *السيارة:* ${document.getElementById('prevCarModel').textContent}\n` +
+    `🎨 *اللون:* ${document.getElementById('prevCarColor').textContent}\n` +
+    `👥 *عدد الركاب:* ${document.getElementById('prevPassengers').textContent}\n` +
+    `🔢 *لوحة السيارة:* ${document.getElementById('prevPlateLetters').textContent} | ${document.getElementById('prevPlateNumbers').textContent}`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+fields.forEach(id => {
+  const el = document.getElementById(id);
+  if (el) {
+    el.addEventListener('input', updatePreview);
+    el.addEventListener('change', updatePreview);
+  }
+});
+window.addEventListener('DOMContentLoaded', loadSavedData);
+</script>
+</body>
+</html>
